@@ -1,5 +1,7 @@
 # Japan and America time
 
+**Open the site:** https://20japan-america-timezone.vercel.app/ or https://amanchaudhary21.github.io/20japan-america-timezone/
+
 Live clocks for Japan, New York, Chicago, Denver and Los Angeles, with Nepal at the end, on a 3D Earth with real day and night.
 
 - Drag the Earth, or tap a place to compare its time with the others
@@ -13,19 +15,21 @@ npm install
 npm run dev
 ```
 
-`npm run build` checks the TypeScript and writes the site to `dist/`.
+`npm run build` checks the TypeScript and writes the site to `docs/`, which GitHub Pages shows. Run it before you push a change.
 
 ## Files
 
 | File | What it does |
 | --- | --- |
-| `index.html` | Page structure |
-| `src/style.css` | Design and mobile layout |
-| `src/main.ts` | Clocks and buttons |
-| `src/globe.ts` | 3D Earth, Sun and stars (three.js) |
-| `src/sun.ts` | Position of the Sun |
-| `src/store.ts` | Saved choices on the device |
-| `src/i18n.ts` | English and Nepali text |
+| `app/index.html` | Page structure |
+| `app/src/style.css` | Design and mobile layout |
+| `app/src/main.ts` | Clocks and buttons |
+| `app/src/globe.ts` | 3D Earth, Sun and stars (three.js) |
+| `app/src/sun.ts` | Position of the Sun |
+| `app/src/store.ts` | Saved choices on the device |
+| `app/src/i18n.ts` | English and Nepali text |
+| `index.html` | Sends GitHub Pages visitors to `docs/` |
+| `docs/` | The built site |
 | `vercel.json` | Security headers |
 
 Earth images come from the three-globe package and are based on NASA imagery.
