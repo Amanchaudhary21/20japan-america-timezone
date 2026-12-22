@@ -104,7 +104,7 @@ function language(): void {
   $('lang').textContent = state.lang === 'en' ? 'नेपाली' : 'English';
   $('format').textContent = state.h24 ? '24h' : '12h';
   $('play').textContent = t(state.playing ? 'pause' : 'play');
-  globe?.labels(Object.fromEntries(CITIES.map((c) => [c.id, c.mark[state.lang]])) as Record<CityId, string>, t('sun'));
+  globe?.labels(Object.fromEntries(CITIES.map((c) => [c.id, cityName(c)])) as Record<CityId, string>, t('sun'));
   draw();
 }
 
