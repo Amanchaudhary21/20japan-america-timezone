@@ -8,7 +8,7 @@ import type { SunPosition } from './sun';
 const RAD = Math.PI / 180;
 /** Fixed direction of the Sun around the axis. The Earth turns, the Sun stays on the left. */
 const SUN_AZIMUTH = 192;
-const HOME = { az: 270, el: 28 };
+const HOME = { az: 270, el: 62 };
 
 const earthVertex = /* glsl */ `
   varying vec2 vUv; varying vec3 vNormalW; varying vec3 vView;

@@ -4,25 +4,21 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#070b18">
-  <title>Nepal, Japan and America time</title>
-  <meta name="claude:search" content="Live world clock for Nepal, Japan and America with a 3D Earth that shows real day and night, the Sun, and city lights. Compare New York, Chicago, Denver and Los Angeles, move time with a slider, and switch between English and Nepali. Dark page with a Security tab.">
-  <meta name="description" content="Live Nepal, Japan and America time on a 3D Earth with real day and night.">
+  <title>Japan and America time</title>
+  <meta name="claude:search" content="Live world clock for Japan and America, with Nepal at the end, and a 3D Earth that shows real day and night, the Sun, and city lights. Compare New York, Chicago, Denver and Los Angeles, move time with a slider, and switch between English and Nepali. Dark page.">
+  <meta name="description" content="Live Japan, America and Nepal time on a 3D Earth with real day and night.">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
 </head>
 <body>
   <header>
-    <h1 data-t="title">Nepal, Japan and America time</h1>
+    <h1 data-t="title">Japan and America time</h1>
     <div class="options">
       <button id="format" type="button">12h</button>
       <button id="lang" type="button">नेपाली</button>
     </div>
-    <div class="tabs" role="tablist">
-      <button id="tab-clock" type="button" role="tab" aria-selected="true" aria-controls="panel-clock" data-t="tabClock">Clock</button>
-      <button id="tab-security" type="button" role="tab" aria-selected="false" aria-controls="panel-security" tabindex="-1" data-t="tabSecurity">Security</button>
-    </div>
   </header>
 
-  <main id="panel-clock" role="tabpanel" aria-labelledby="tab-clock">
+  <main>
     <section class="space">
       <div id="globe"></div>
       <p id="no-globe" hidden data-t="noGlobe"></p>
@@ -32,24 +28,15 @@
         <button id="now" type="button" data-t="now">Now</button>
       </div>
       <div class="under"><p id="status"></p><button id="home" class="plain" type="button" data-t="sunView">Reset view</button></div>
-      <p class="hint" data-t="hint"></p>
     </section>
     <section class="places">
-      <h2 data-t="asia">Nepal and Japan</h2>
-      <div class="grid" id="asia"></div>
+      <h2 class="sr" data-t="japan">Japan</h2>
+      <div id="japan"></div>
       <h2 data-t="usa">America</h2>
       <div class="grid" id="usa"></div>
+      <h2 data-t="nepal">Nepal</h2>
+      <div id="nepal"></div>
     </section>
-  </main>
-
-  <main id="panel-security" role="tabpanel" aria-labelledby="tab-security" hidden>
-    <h2 data-t="secTitle"></h2>
-    <p data-t="secIntro"></p>
-    <h3 data-t="secChecks"></h3>
-    <ul id="checks" aria-live="polite"><li data-t="checking"></li></ul>
-    <h3 data-t="secStore"></h3>
-    <p data-t="secStoreText"></p>
-    <button id="clear" type="button" data-t="clear"></button> <span id="cleared" aria-live="polite"></span>
   </main>
 
   <noscript><p>Please turn on JavaScript to see the clocks.</p></noscript>

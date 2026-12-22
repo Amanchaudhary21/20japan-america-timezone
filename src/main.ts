@@ -6,9 +6,8 @@ import './style.css';
 import { CITIES, type City, type CityId } from './cities';
 import type { Globe } from './globe';
 import { nepaliDate, text, type Key } from './i18n';
-import { runChecks } from './security';
-import { clearSaved, load, save } from './store';
-import { sunAltitude, sunPosition, sunTimes } from './sun';
+import { load, save } from './store';
+import { sunAltitude, sunPosition } from './sun';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
 const HOUR = 3_600_000;
@@ -29,8 +28,8 @@ function formatter(name: string, tz: string, options: Intl.DateTimeFormatOptions
   return f;
 }
 const hours = (): Intl.DateTimeFormatOptions => (state.h24 ? { hourCycle: 'h23', hour: '2-digit' } : { hour: 'numeric', hour12: true });
-const clock = (ms: number, tz: string, seconds: boolean): string =>
-  formatter(`t${state.h24}${seconds}`, tz, { ...hours(), minute: '2-digit', ...(seconds ? { second: '2-digit' } : {}) }).format(ms);
+const clock = (ms: number, tz: string): string =>
+  formatter(`t${state.h24}`, tz, { ...hours(), minute: '2-digit', second: '2-digit' }).format(ms);
 
 /** The wall clock of a place, written as if it were UTC. */
 function wall(ms: number, tz: string): number {
@@ -53,7 +52,7 @@ const cards = CITIES.map((city) => {
     el.append(s);
     return s;
   };
-  const ui = { city, el, name: part('name'), time: part('time'), date: part('date'), gap: part('gap'), sky: part('sky'), sun: part('suntimes') };
+  const ui = { city, el, name: part('name'), time: part('time'), date: part('date'), gap: part('gap'), sky: part('sky') };
   el.addEventListener('click', () => pick(city.id));
   $(city.group).append(el);
   return ui;
@@ -83,12 +82,10 @@ function draw(): void {
     c.el.classList.toggle('is-day', day);
     c.el.setAttribute('aria-pressed', String(isBase));
     put(c.name, cityName(city));
-    put(c.time, clock(when, city.tz, true));
+    put(c.time, clock(when, city.tz));
     put(c.date, state.lang === 'ne' ? nepaliDate(here) : formatter('d', city.tz, { weekday: 'short', month: 'short', day: 'numeric' }).format(when));
     put(c.gap, isBase ? t('base') : gap === 0 ? t('same', { c: cityName(base) }) : t(gap > 0 ? 'later' : 'earlier', { t: span(Math.abs(gap)), c: cityName(base) }));
     put(c.sky, t(day ? 'day' : 'night'));
-    const s = sunTimes(Math.floor(here / 86_400_000) * 86_400_000, city.lat, city.lon);
-    put(c.sun, s ? `${t('rise')} ${clock(s.rise, city.tz, false)}\n${t('set')} ${clock(s.set, city.tz, false)}` : '');
   }
   const minutes = Math.round(state.ahead * 60);
   put($('status'), minutes ? t('ahead', { t: span(minutes) }) : t('live'));
@@ -130,42 +127,8 @@ $('play').addEventListener('click', () => setPlaying(!state.playing));
 $('now').addEventListener('click', () => { setPlaying(false); state.ahead = 0; $<HTMLInputElement>('turn').value = '0'; draw(); });
 $('turn').addEventListener('input', (e) => { setPlaying(false); state.ahead = Number((e.target as HTMLInputElement).value); draw(); });
 $('home').addEventListener('click', () => globe?.home());
-$('lang').addEventListener('click', () => { state.lang = state.lang === 'en' ? 'ne' : 'en'; save(state); language(); checks(); });
+$('lang').addEventListener('click', () => { state.lang = state.lang === 'en' ? 'ne' : 'en'; save(state); language(); });
 $('format').addEventListener('click', () => { state.h24 = !state.h24; save(state); language(); });
-$('clear').addEventListener('click', () => { clearSaved(); $('cleared').textContent = t('cleared'); });
-
-const tabs = [...document.querySelectorAll<HTMLButtonElement>('[role=tab]')];
-function openTab(tab: HTMLButtonElement, focus = false): void {
-  for (const other of tabs) {
-    const on = other === tab;
-    other.setAttribute('aria-selected', String(on));
-    other.tabIndex = on ? 0 : -1;
-    $(other.getAttribute('aria-controls')!).hidden = !on;
-  }
-  if (focus) tab.focus();
-  if (tab.id === 'tab-security') checks();
-}
-tabs.forEach((tab, i) => {
-  tab.addEventListener('click', () => openTab(tab));
-  tab.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') openTab(tabs[(i + 1) % tabs.length], true);
-  });
-});
-
-async function checks(): Promise<void> {
-  if ($('panel-security').hidden) return;
-  const list = $('checks');
-  const results = await runChecks();
-  list.replaceChildren(...results.map(({ key, ok }) => {
-    const li = document.createElement('li');
-    li.className = ok ? 'ok' : 'no';
-    const a = document.createElement('span'), b = document.createElement('strong');
-    a.textContent = t(key);
-    b.textContent = t(ok ? 'on' : 'off');
-    li.append(a, b);
-    return li;
-  }));
-}
 
 language();
 setInterval(() => { if (!state.playing) draw(); }, 1000);

@@ -1,12 +1,10 @@
-# Nepal, Japan and America time
+# Japan and America time
 
-Live clocks for Nepal, Japan, New York, Chicago, Denver and Los Angeles, on a 3D Earth with real day and night.
+Live clocks for Japan, New York, Chicago, Denver and Los Angeles, with Nepal at the end, on a 3D Earth with real day and night.
 
 - Drag the Earth, or tap a place to compare its time with the others
 - Play or slide time forward up to 24 hours
 - English and Nepali, 12 and 24 hour clocks
-- Sunrise and sunset for each place
-- Security tab that checks how the page was delivered
 
 ## Run it
 
@@ -23,10 +21,9 @@ npm run dev
 | --- | --- |
 | `index.html` | Page structure |
 | `src/style.css` | Design and mobile layout |
-| `src/main.ts` | Clocks, tabs and buttons |
+| `src/main.ts` | Clocks and buttons |
 | `src/globe.ts` | 3D Earth, Sun and stars (three.js) |
-| `src/sun.ts` | Position of the Sun, sunrise and sunset |
-| `src/security.ts` | Checks in the Security tab |
+| `src/sun.ts` | Position of the Sun |
 | `src/store.ts` | Saved choices on the device |
 | `src/i18n.ts` | English and Nepali text |
 | `vercel.json` | Security headers |
