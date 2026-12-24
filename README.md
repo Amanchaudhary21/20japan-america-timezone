@@ -6,6 +6,7 @@ Live clocks for Japan, New York, Chicago, Denver and Los Angeles, with Nepal at 
 
 - See the Earth go around the Sun at its real speed: one turn in 24 hours, one orbit in a year (sizes are not to scale)
 - Open the close-up view and drag the Earth, or tap a place to compare its time with the others
+- Open the world map to zoom from the whole Earth to the streets, see it as a photo or a map, and find any country, city or place
 - Play or slide time forward up to 24 hours
 - English and Nepali, 12 and 24 hour clocks
 
@@ -27,6 +28,9 @@ npm run dev
 | `app/src/main.ts` | Clocks and buttons |
 | `app/src/globe.ts` | The Sun with the whole orbit (three.js) |
 | `app/src/closeup.ts` | The Earth close up |
+| `app/src/world.ts` | World map with zoom (MapLibre) |
+| `app/src/areas.ts` | List of continents and countries, and the search |
+| `app/src/countries.ts` | Country names, capitals and positions |
 | `app/src/marks.ts` | Dots and names on the Earth |
 | `app/src/stars.ts` | Stars |
 | `app/src/sun.ts` | Position of the Sun |
@@ -37,3 +41,5 @@ npm run dev
 | `vercel.json` | Security headers |
 
 Earth images come from the three-globe package and are based on NASA imagery.
+
+The world map needs the internet. It uses [OpenFreeMap](https://openfreemap.org) with OpenStreetMap data, [Sentinel-2 cloudless](https://s2maps.eu) photos by EOX (CC BY 4.0, modified Copernicus Sentinel data 2016 and 2017), and [Photon](https://photon.komoot.io) for the search. The country list comes from [world-countries](https://github.com/mledoze/countries) (ODbL).

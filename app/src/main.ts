@@ -4,11 +4,13 @@ import '@fontsource/mukta/devanagari-400.css';
 import '@fontsource/mukta/devanagari-600.css';
 import './style.css';
 import { CITIES, type City, type CityId } from './cities';
+import type { Areas } from './areas';
 import type { Closeup } from './closeup';
 import type { Globe } from './globe';
 import { nepaliDate, text, type Key } from './i18n';
 import { load, save } from './store';
 import { sunAltitude, sunPosition } from './sun';
+import type { Look, World } from './world';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
 const HOUR = 3_600_000;
@@ -16,6 +18,8 @@ const HOUR = 3_600_000;
 const state = { ...load(), ahead: 0, playing: false };
 let orbit: Globe | null = null;
 let closeup: Closeup | null = null;
+let world: World | null = null;
+let areas: Areas | null = null;
 let lastFrame = 0;
 
 const t = (key: Key, values?: Record<string, string>): string => text(state.lang, key, values);
@@ -111,6 +115,7 @@ function language(): void {
   const names = Object.fromEntries(CITIES.map((c) => [c.id, cityName(c)])) as Record<CityId, string>;
   orbit?.labels(names, t('sun'));
   closeup?.labels(names, t('sun'));
+  areas?.language();
   draw();
 }
 
@@ -134,20 +139,52 @@ $('now').addEventListener('click', () => { setPlaying(false); state.ahead = 0; $
 $('turn').addEventListener('input', (e) => { setPlaying(false); state.ahead = Number((e.target as HTMLInputElement).value); draw(); });
 $('see-orbit').addEventListener('click', () => show('orbit'));
 $('see-earth').addEventListener('click', () => show('earth'));
+$('see-world').addEventListener('click', () => show('world'));
+$('look-photo').addEventListener('click', () => look('photo'));
+$('look-map').addEventListener('click', () => look('map'));
 $('lang').addEventListener('click', () => { state.lang = state.lang === 'en' ? 'ne' : 'en'; save(state); language(); });
 $('format').addEventListener('click', () => { state.h24 = !state.h24; save(state); language(); });
 
-/** Switches between the whole orbit and the Earth close up, which is only made when first opened. */
-function show(view: 'orbit' | 'earth'): void {
-  const near = view === 'earth';
-  $('see-orbit').setAttribute('aria-pressed', String(!near));
-  $('see-earth').setAttribute('aria-pressed', String(near));
-  $('note').classList.toggle('is-off', near);
-  $('orbit').hidden = near;
-  $('closeup').hidden = !near;
-  if (!near) orbit?.home();
+type View = 'orbit' | 'earth' | 'world';
+let view: View = 'orbit';
+
+/** Switches the view. The close-up and the world map are only made when first opened. */
+function show(next: View): void {
+  view = next;
+  for (const v of ['orbit', 'earth', 'world']) $(`see-${v}`).setAttribute('aria-pressed', String(v === next));
+  $('orbit').hidden = next !== 'orbit';
+  $('closeup').hidden = next !== 'earth';
+  $('world').hidden = next !== 'world';
+  $('looks').hidden = next !== 'world' || !world;
+  $('areas').hidden = next !== 'world' || !world;
+  $('world-note').hidden = true;
+  $('note').classList.toggle('is-off', next !== 'orbit');
+  document.body.classList.toggle('is-world', next === 'world');
+  if (next === 'orbit') orbit?.home();
+  else if (next === 'world') { setPlaying(false); if (world) world.home(); else openWorld(); }
   else if (closeup) closeup.home();
   else openCloseup();
+}
+function look(next: Look): void {
+  world?.look(next);
+  $('look-photo').setAttribute('aria-pressed', String(next === 'photo'));
+  $('look-map').setAttribute('aria-pressed', String(next === 'map'));
+}
+let openingWorld = false;
+function openWorld(): void {
+  const note = (key: Key): void => { $('world-note').textContent = t(key); $('world-note').hidden = view !== 'world'; };
+  note('loadingMap');
+  if (openingWorld) return;
+  openingWorld = true;
+  $('world').replaceChildren();
+  Promise.all([import('./world'), import('./areas')])
+    .then(async ([w, a]) => {
+      world = await w.createWorld($('world'));
+      areas = a.createAreas($('areas'), world, () => state.lang, t);
+      if (view === 'world') show('world');
+    })
+    .catch(() => note('noMap'))
+    .finally(() => { openingWorld = false; });
 }
 let opening = false;
 function openCloseup(): void {

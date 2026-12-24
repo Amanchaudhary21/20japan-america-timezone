@@ -29,8 +29,15 @@
       <div class="views" id="views">
         <button id="see-orbit" type="button" aria-pressed="true" data-t="orbitView">Sun and Earth</button>
         <button id="see-earth" type="button" aria-pressed="false" data-t="earthView">Earth close up</button>
+        <button id="see-world" type="button" aria-pressed="false" data-t="worldView">World map</button>
       </div>
-      <div id="globe"><div id="orbit"></div><div id="closeup" hidden></div></div>
+      <div id="globe"><div id="orbit"></div><div id="closeup" hidden></div><div id="world" hidden></div>
+        <div class="looks" id="looks" hidden>
+          <button id="look-photo" type="button" aria-pressed="true" data-t="photoLook">Satellite</button>
+          <button id="look-map" type="button" aria-pressed="false" data-t="mapLook">Map</button>
+        </div>
+        <p id="world-note" hidden></p>
+      </div>
       <p id="note" data-t="note"></p>
       <p id="no-globe" hidden data-t="noGlobe"></p>
       <div class="controls">
@@ -41,6 +48,7 @@
       <p id="status"></p>
     </section>
     <section class="places">
+      <div id="areas" hidden></div>
       <h2 class="sr" data-t="japan">Japan</h2>
       <div id="japan"></div>
       <h2 data-t="usa">America</h2>
