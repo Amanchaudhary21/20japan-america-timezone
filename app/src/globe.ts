@@ -50,7 +50,7 @@ const earthFragment = /* glsl */ `
   float cloudAt(vec3 p) {
     vec3 q = p * vec3(2.6, 4.2, 2.6) + vec3(time * 0.006, 0.0, time * 0.004);
     float warp = fbm(q);
-    return smoothstep(0.50, 0.78, fbm(q * 1.4 + warp * 1.7));
+    return smoothstep(0.46, 0.76, fbm(q * 1.4 + warp * 1.7));
   }
   void main() {
     vec3 n = normalize(vNormalW);
@@ -67,27 +67,29 @@ const earthFragment = /* glsl */ `
     float shade = max(dot(bumped, sunDir), 0.0);
     vec3 tex = texture2D(dayMap, vUv).rgb;
     float water = smoothstep(0.02, 0.16, tex.b - tex.r);
-    vec3 ground = pow(tex, vec3(0.66));
-    ground = mix(ground, ground * vec3(0.62, 0.95, 1.25) + vec3(0.0, 0.03, 0.08), water);
+    // Colours of a real photo from space: brown and olive land, dark navy sea.
+    vec3 land = pow(tex, vec3(0.74)) * vec3(1.06, 0.96, 0.84);
+    vec3 sea = vec3(0.055, 0.135, 0.245) + tex * vec3(0.10, 0.22, 0.24);
+    vec3 ground = mix(land, sea, water);
     vec3 dayColor = ground * (0.42 + 1.02 * shade);
 
     vec3 lights = texture2D(nightMap, vUv).rgb;
     float glow = smoothstep(0.10, 0.75, lights.r);
-    vec3 nightColor = ground * vec3(0.17, 0.22, 0.36) + vec3(1.0, 0.72, 0.36) * glow * 1.5;
+    vec3 nightColor = ground * vec3(0.24, 0.27, 0.36) + vec3(0.0, 0.012, 0.035) + vec3(1.0, 0.72, 0.36) * glow * 1.5;
 
     float shine = pow(max(dot(reflect(-sunDir, n), vView), 0.0), 60.0);
     dayColor += vec3(1.0, 0.88, 0.68) * shine * water * 0.5;
 
-    float cloud = cloudAt(vLocal) * 0.82;
+    float cloud = cloudAt(vLocal) * 0.9;
     float shadow = cloudAt(normalize(vLocal + vec3(0.012, 0.006, 0.0))) * 0.25;
-    dayColor = mix(dayColor * (1.0 - shadow), vec3(1.0) * (0.42 + 0.66 * max(light, 0.0)), cloud);
+    dayColor = mix(dayColor * (1.0 - shadow), vec3(0.95, 0.96, 0.97) * (0.40 + 0.62 * max(light, 0.0)), cloud);
     nightColor = mix(nightColor, vec3(0.055, 0.075, 0.125), cloud * 0.6);
 
     vec3 color = mix(nightColor, dayColor, day);
     float dusk = smoothstep(-0.14, 0.02, light) * (1.0 - smoothstep(0.02, 0.26, light));
-    color += vec3(0.50, 0.20, 0.06) * dusk * (0.35 + 0.5 * cloud);
+    color += vec3(0.34, 0.15, 0.06) * dusk * (0.35 + 0.5 * cloud);
     float rim = pow(1.0 - max(dot(n, vView), 0.0), 2.8);
-    color += vec3(0.28, 0.58, 1.0) * rim * (0.14 + 0.85 * day);
+    color += vec3(0.36, 0.54, 0.80) * rim * (0.12 + 0.55 * day);
     gl_FragColor = vec4(color, 1.0);
   }`;
 
@@ -102,10 +104,15 @@ const sunFragment = /* glsl */ `
     float heat = smoothstep(0.12, 0.72, cells);
     float spots = smoothstep(0.24, 0.18, fbm(p * 3.1 + 9.0 + time * 0.01));
     float face = max(dot(normalize(vNormalW), vView), 0.0);
-    vec3 color = mix(vec3(1.0, 0.52, 0.10), vec3(1.0, 0.84, 0.36), heat);
-    color = mix(color, vec3(1.0, 0.97, 0.80), pow(heat, 3.0) * 0.55 + pow(face, 1.6) * 0.48);
-    color = mix(color, vec3(0.62, 0.17, 0.02), spots * 0.45);
-    color *= 0.80 + 0.34 * pow(face, 0.5);
+    // Deep red-orange in the middle, golden towards the edge, as in NASA photos of the Sun.
+    float r = sqrt(max(1.0 - face * face, 0.0));
+    vec3 color = mix(vec3(0.68, 0.17, 0.03), vec3(0.77, 0.28, 0.06), smoothstep(0.0, 0.5, r));
+    color = mix(color, vec3(0.84, 0.47, 0.08), smoothstep(0.45, 0.80, r));
+    color = mix(color, vec3(0.89, 0.66, 0.23), smoothstep(0.78, 0.94, r));
+    color = mix(color, vec3(0.98, 0.86, 0.53), smoothstep(0.92, 1.0, r));
+    color *= 0.86 + 0.28 * heat;
+    color += vec3(0.30, 0.17, 0.03) * pow(heat, 3.0) * (1.0 - r * 0.6);
+    color = mix(color, vec3(0.42, 0.08, 0.01), spots * 0.3);
     gl_FragColor = vec4(color, 1.0);
   }`;
 
@@ -123,7 +130,7 @@ const coronaFragment = /* glsl */ `
     float rays = fbm(vec3(dir * 3.2, r * 1.6 - time * 0.10)) * 0.65 + fbm(vec3(dir * 9.0, time * 0.05)) * 0.35;
     float edge = 1.0 - smoothstep(0.35, 0.95, r);
     float halo = exp(-r * 4.6) * 2.1 + exp(-r * 2.3) * rays * 0.95;
-    vec3 color = mix(vec3(1.0, 0.34, 0.06), vec3(1.0, 0.80, 0.40), exp(-r * 3.4) * 1.5);
+    vec3 color = mix(vec3(0.72, 0.15, 0.07), vec3(0.95, 0.36, 0.12), exp(-r * 3.4) * 1.5);
     gl_FragColor = vec4(color * halo * edge, 1.0);
   }`;
 
@@ -133,7 +140,7 @@ const airFragment = /* glsl */ `
     vec3 n = normalize(vNormalW);
     float edge = pow(clamp(dot(-n, vView) * 1.9, 0.0, 1.0), 2.6);
     float lit = smoothstep(-0.35, 0.5, dot(n, sunDir));
-    gl_FragColor = vec4(vec3(0.32, 0.60, 1.0) * edge * (0.10 + lit), 1.0);
+    gl_FragColor = vec4(vec3(0.34, 0.52, 0.80) * edge * (0.08 + 0.62 * lit), 1.0);
   }`;
 
 /** The path of the Earth, brightest just behind it. */
