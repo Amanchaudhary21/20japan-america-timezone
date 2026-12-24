@@ -11,8 +11,8 @@ const TURN = Math.PI * 2;
  * World units. The real Sun is 109 times wider than the Earth and very far away, which no screen
  * can show. Here the Earth is large so that the places on it can be read. Only the movement is real.
  */
-const SUN_RADIUS = 0.46;
-const EARTH_RADIUS = 1;
+const SUN_RADIUS = 0.6;
+const EARTH_RADIUS = 0.9;
 const ORBIT_RADIUS = 4;
 /** Tilt of the Earth's axis. It keeps pointing the same way, which is what makes the seasons. */
 const TILT = 23.439 * RAD;
@@ -213,7 +213,7 @@ export async function createGlobe(host: HTMLElement, onPick: (id: CityId) => voi
   corona.renderOrder = -1;
   const head = { value: 0 }, pathFade = { value: 1 };
   const path = new Mesh(
-    new TorusGeometry(ORBIT_RADIUS, 0.014, 8, 240),
+    new TorusGeometry(ORBIT_RADIUS, 0.018, 8, 240),
     new ShaderMaterial({ vertexShader: earthVertex, fragmentShader: pathFragment, uniforms: { head, fade: pathFade }, transparent: true, depthWrite: false }),
   );
   path.rotation.x = -Math.PI / 2;
@@ -273,26 +273,31 @@ export async function createGlobe(host: HTMLElement, onPick: (id: CityId) => voi
   }
 
   /**
-   * Finds the view that shows the Sun and the Earth as large as the screen allows, with the Sun at
-   * the top left and the Earth at the bottom right on every day of the year.
-   * Sets right and up. Returns the distance from the Earth and the middle of the picture in pixels.
+   * Finds the nearest view that shows the whole orbit, with the Earth and its names inside the screen.
+   * Returns the distance from the Sun and the middle of the picture in pixels.
    */
   function frame(): { far: number; x: number; y: number } {
-    const lean = Math.atan2(height, width) * 0.95;
-    right.copy(planet.position).addScaledVector(dir, -planet.position.dot(dir)).normalize().applyAxisAngle(dir, lean);
+    right.set(0, 1, 0).cross(dir).normalize();
     up.crossVectors(dir, right);
-    p.copy(planet.position).negate();
-    const sun = { x: p.dot(right), y: p.dot(up), z: p.dot(dir) };
-    const nameX = Math.min(84, width * 0.19), nameY = 26;
-    let low = 3, high = 80, x = 0, y = 0;
+    const nameX = Math.min(84, width * 0.2), nameY = 24;
+    const flat = (v: Vector3): { x: number; y: number; z: number } => ({ x: v.dot(right), y: v.dot(up), z: v.dot(dir) });
+    const ring = Array.from({ length: 48 }, (_, i) => {
+      const a = (i / 48) * TURN;
+      return flat(p.set(Math.cos(a) * ORBIT_RADIUS, 0, Math.sin(a) * ORBIT_RADIUS));
+    });
+    const earth = flat(planet.position);
+    let low = ORBIT_RADIUS * 1.5, high = 120, x = 0, y = 0;
     for (let i = 0; i < 18; i++) {
       const far = (low + high) / 2;
-      const e = (height / 2 / HALF_VIEW / far) * EARTH_RADIUS;
-      const k = height / 2 / HALF_VIEW / (far - sun.z);
-      const r = k * SUN_RADIUS * 1.35;
-      const x0 = Math.min(-e - nameX, sun.x * k - r), x1 = Math.max(e + nameX, sun.x * k + r);
-      const y0 = Math.min(-e - nameY, sun.y * k - r - 20), y1 = Math.max(e + nameY, sun.y * k + r);
-      if (x1 - x0 < width - 8 && y1 - y0 < height - 8) { high = far; x = (x0 + x1) / 2; y = (y0 + y1) / 2; }
+      let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+      const include = (at: { x: number; y: number; z: number }, radius: number, padX: number, padY: number): void => {
+        const k = height / 2 / HALF_VIEW / (far - at.z);
+        x0 = Math.min(x0, at.x * k - radius * k - padX); x1 = Math.max(x1, at.x * k + radius * k + padX);
+        y0 = Math.min(y0, at.y * k - radius * k - padY); y1 = Math.max(y1, at.y * k + radius * k + padY);
+      };
+      for (const at of ring) include(at, 0, 4, 4);
+      include(earth, EARTH_RADIUS, nameX, nameY);
+      if (x1 - x0 < width - 12 && y1 - y0 < height - 12) { high = far; x = (x0 + x1) / 2; y = (y0 + y1) / 2; }
       else low = far;
     }
     return { far: high, x, y };
@@ -316,10 +321,9 @@ export async function createGlobe(host: HTMLElement, onPick: (id: CityId) => voi
     direction(dir, orbitCam);
     const wide = frame();
     const close = EARTH_RADIUS * 1.3 / (HALF_VIEW * Math.min(1, camera.aspect));
-    dir.lerp(direction(near, earthCam), s).normalize();
-    camera.position.copy(planet.position).addScaledVector(dir, wide.far + (close - wide.far) * s);
-    camera.up.copy(up).lerp(near.set(0, 1, 0), s).normalize();
-    camera.lookAt(planet.position);
+    camera.position.copy(dir).multiplyScalar(wide.far)
+      .lerp(direction(near, earthCam).multiplyScalar(close).add(planet.position), s);
+    camera.lookAt(near.copy(planet.position).multiplyScalar(s));
     camera.setViewOffset(width, height, wide.x * (1 - s), -wide.y * (1 - s), width, height);
     camera.updateMatrixWorld();
 
@@ -336,6 +340,7 @@ export async function createGlobe(host: HTMLElement, onPick: (id: CityId) => voi
     const size = (SUN_RADIUS / (camera.position.distanceTo(sunBall.position) * HALF_VIEW)) * (height / 2);
     sunLabel.style.transform = `translate(${((p.x + 1) / 2) * width}px, ${((1 - p.y) / 2) * height + size}px)`;
     sunLabel.style.opacity = String(Math.max(0, 1 - s * 3));
+    layer.classList.toggle('is-wide', s < 0.5);
     placeMarks();
   }
 
@@ -355,7 +360,7 @@ export async function createGlobe(host: HTMLElement, onPick: (id: CityId) => voi
       mark.el.style.transform = `translate(${x}px, ${y}px)`;
       seen.push({ mark, x, y });
     }
-    const taken = seen.map(({ x, y }) => [x - 7, y - 7, x + 7, y + 7]);
+    const taken = seen.map(({ x, y }) => [x - 5, y - 5, x + 5, y + 5]);
     for (const { mark, x, y } of seen) {
       let ux = x - midX, uy = y - midY;
       const length = Math.hypot(ux, uy);
@@ -363,7 +368,7 @@ export async function createGlobe(host: HTMLElement, onPick: (id: CityId) => voi
       const w = mark.label.offsetWidth / 2, h = 11;
       let cx = x, cy = y;
       // Try straight out first, then a little to each side.
-      search: for (const side of [0, 0.5, -0.5, 1, -1]) {
+      search: for (const side of [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.7, -1.7]) {
         const dx = ux * Math.cos(side) - uy * Math.sin(side), dy = ux * Math.sin(side) + uy * Math.cos(side);
         for (let out = 9; out < 70; out += 5) {
           // Reach past the box of the name in the direction it moves.

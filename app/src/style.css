@@ -41,7 +41,7 @@ main { max-width: 1240px; margin: 0 auto; padding: 0 calc(16px + env(safe-area-i
 .mark::before { content: ''; position: absolute; z-index: 1; left: -6px; top: -6px; width: 12px; height: 12px; border-radius: 50%; border: 2px solid #fff; background: var(--c); }
 .mark::after { content: ''; position: absolute; inset: -14px; }
 .mark i { position: absolute; left: 0; top: 0; height: 1px; background: rgb(255 255 255 / .55); transform-origin: 0 0; }
-.mark span { position: absolute; left: 0; top: 0; padding: 0 6px; border-radius: 6px; background: rgb(7 11 24 / .72); font-size: 13px; line-height: 21px; font-weight: 600; white-space: nowrap; }
+.mark span { position: absolute; left: 0; top: 0; padding: 0 6px; border-radius: 6px; background: rgb(7 11 24 / .9); font-size: 13px; line-height: 21px; font-weight: 600; white-space: nowrap; }
 .mark-japan { --c: var(--japan); }
 .mark-nepal { --c: var(--nepal); }
 .mark-nepal::before { left: -4px; top: -4px; width: 8px; height: 8px; }
@@ -49,6 +49,7 @@ main { max-width: 1240px; margin: 0 auto; padding: 0 calc(16px + env(safe-area-i
 .mark-usa { --c: var(--usa); }
 .mark-usa::before { left: -5px; top: -5px; width: 10px; height: 10px; }
 .mark.is-base::before { box-shadow: 0 0 0 4px rgb(255 194 71 / .75); }
+.is-wide .mark::before { transform: scale(.7); }
 .mark.is-hidden { visibility: hidden; }
 .sun-label { position: absolute; left: 0; top: 0; width: 80px; margin: 2px 0 0 -40px; text-align: center; font-size: 14px; line-height: 20px; font-weight: 600; text-shadow: 0 1px 4px #000, 0 0 8px #000; }
 .sun-label { color: #ffe2a3; }
