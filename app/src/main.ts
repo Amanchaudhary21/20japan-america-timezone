@@ -5,6 +5,7 @@ import '@fontsource/mukta/devanagari-600.css';
 import './style.css';
 import { CITIES, type City, type CityId } from './cities';
 import type { Areas } from './areas';
+import type { Photos } from './photos';
 import type { Closeup } from './closeup';
 import type { Globe } from './globe';
 import { nepaliDate, text, type Key } from './i18n';
@@ -20,6 +21,7 @@ let orbit: Globe | null = null;
 let closeup: Closeup | null = null;
 let world: World | null = null;
 let areas: Areas | null = null;
+let photos: Photos | null = null;
 let lastFrame = 0;
 
 const t = (key: Key, values?: Record<string, string>): string => text(state.lang, key, values);
@@ -116,6 +118,7 @@ function language(): void {
   orbit?.labels(names, t('sun'));
   closeup?.labels(names, t('sun'));
   areas?.language();
+  photos?.language();
   draw();
 }
 
@@ -157,6 +160,7 @@ function show(next: View): void {
   $('world').hidden = next !== 'world';
   $('looks').hidden = next !== 'world' || !world;
   $('areas').hidden = next !== 'world' || !world;
+  $('photos').hidden = next !== 'world' || !world;
   $('world-note').hidden = true;
   $('note').classList.toggle('is-off', next !== 'orbit');
   document.body.classList.toggle('is-world', next === 'world');
@@ -177,10 +181,11 @@ function openWorld(): void {
   if (openingWorld) return;
   openingWorld = true;
   $('world').replaceChildren();
-  Promise.all([import('./world'), import('./areas')])
-    .then(async ([w, a]) => {
-      world = await w.createWorld($('world'));
+  Promise.all([import('./world'), import('./areas'), import('./photos')])
+    .then(async ([w, a, p]) => {
+      world = await w.createWorld($('world'), () => t('thisPlace'));
       areas = a.createAreas($('areas'), world, () => state.lang, t);
+      photos = p.createPhotos(world.map, $('photos'), t);
       if (view === 'world') show('world');
     })
     .catch(() => note('noMap'))

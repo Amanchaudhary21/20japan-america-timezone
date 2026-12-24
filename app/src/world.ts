@@ -18,12 +18,13 @@ export type Look = 'photo' | 'map';
 
 /** The real Earth, from the whole globe down to the streets. */
 export interface World {
+  readonly map: WorldMap;
   fly(lat: number, lon: number, zoom: number, name?: string): void;
   home(): void;
   look(look: Look): void;
 }
 
-export async function createWorld(host: HTMLElement): Promise<World> {
+export async function createWorld(host: HTMLElement, here: () => string): Promise<World> {
   const answer = await fetch(STYLE);
   if (!answer.ok) throw new Error(`Map style: ${answer.status}`);
   const base = (await answer.json()) as StyleSpecification;
@@ -55,7 +56,8 @@ export async function createWorld(host: HTMLElement): Promise<World> {
 
   let pin: Marker | null = null;
   const still = matchMedia('(prefers-reduced-motion: reduce)');
-  return {
+  const world: World = {
+    map,
     fly(lat, lon, zoom, name) {
       pin?.remove();
       pin = null;
@@ -83,6 +85,17 @@ export async function createWorld(host: HTMLElement): Promise<World> {
       }
     },
   };
+  // A tap on a place, once zoomed in, goes to it. Its photos and Street View follow the middle of the map.
+  map.on('click', (e) => {
+    if (map.getZoom() < 11) return;
+    const { x, y } = e.point;
+    const named = map.queryRenderedFeatures([[x - 14, y - 14], [x + 14, y + 14]])
+      .find((f) => f.layer.type === 'symbol' && f.geometry.type === 'Point' && (f.properties.name_en || f.properties.name));
+    const [lon, lat] = named?.geometry.type === 'Point' ? named.geometry.coordinates : [e.lngLat.lng, e.lngLat.lat];
+    const p = named?.properties;
+    world.fly(lat, lon, Math.max(map.getZoom(), 14), String(p?.name_en || p?.['name:latin'] || p?.name || here()));
+  });
+  return world;
 }
 
 /**
@@ -110,8 +123,12 @@ function withPhoto(base: StyleSpecification): StyleSpecification {
     } else {
       drawn.push({ ...layer, layout: { ...layer.layout, visibility: 'none' }, metadata: { part: 'drawn' } } as LayerSpecification);
       // Streets over the photo, once it is close enough to need them.
-      if (layer.type === 'line' && /^(road|bridge)_(minor|street|secondary_tertiary|trunk_primary|motorway|link|motorway_link)$/.test(layer.id)) {
+      if (layer.type === 'line' && /^(road|bridge)_(minor|street|service_track|path_pedestrian|secondary_tertiary|trunk_primary|motorway|link|motorway_link)$/.test(layer.id)) {
         shared.push({ ...layer, id: `photo-${layer.id}`, minzoom: Math.max(layer.minzoom ?? 0, 9), metadata: { part: 'photo' }, paint: { ...layer.paint, 'line-color': 'rgba(255,236,190,.6)' } });
+      }
+      // Houses too, because the photo itself is not sharp enough to show them.
+      if (layer.type === 'fill' && layer.id === 'building') {
+        shared.push({ ...layer, id: 'photo-building', minzoom: 15, maxzoom: 24, metadata: { part: 'photo' }, paint: { 'fill-color': 'rgba(255,255,255,.22)', 'fill-outline-color': 'rgba(255,255,255,.6)' } });
       }
     }
   }
