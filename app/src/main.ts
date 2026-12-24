@@ -4,7 +4,8 @@ import '@fontsource/mukta/devanagari-400.css';
 import '@fontsource/mukta/devanagari-600.css';
 import './style.css';
 import { CITIES, type City, type CityId } from './cities';
-import type { Globe, View } from './globe';
+import type { Closeup } from './closeup';
+import type { Globe } from './globe';
 import { nepaliDate, text, type Key } from './i18n';
 import { load, save } from './store';
 import { sunAltitude, sunPosition } from './sun';
@@ -13,7 +14,8 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getEl
 const HOUR = 3_600_000;
 
 const state = { ...load(), ahead: 0, playing: false };
-let globe: Globe | null = null;
+let orbit: Globe | null = null;
+let closeup: Closeup | null = null;
 let lastFrame = 0;
 
 const t = (key: Key, values?: Record<string, string>): string => text(state.lang, key, values);
@@ -61,8 +63,9 @@ const cards = CITIES.map((city) => {
 function pick(id: CityId): void {
   state.base = id;
   save(state);
-  globe?.select(id);
-  globe?.focus(id);
+  orbit?.select(id);
+  closeup?.select(id);
+  closeup?.focus(id, sunPosition(Date.now() + state.ahead * HOUR));
   draw();
 }
 
@@ -90,7 +93,8 @@ function draw(): void {
   const minutes = Math.round(state.ahead * 60);
   put($('status'), minutes ? t('ahead', { t: span(minutes) }) : t('live'));
   $('status').classList.toggle('is-live', !minutes);
-  globe?.update(sun);
+  orbit?.update(sun);
+  closeup?.update(sun);
 }
 function put(el: HTMLElement, value: string): void {
   if (el.textContent !== value) el.textContent = value;
@@ -104,7 +108,9 @@ function language(): void {
   $('lang').textContent = state.lang === 'en' ? 'नेपाली' : 'English';
   $('format').textContent = state.h24 ? '24h' : '12h';
   $('play').textContent = t(state.playing ? 'pause' : 'play');
-  globe?.labels(Object.fromEntries(CITIES.map((c) => [c.id, cityName(c)])) as Record<CityId, string>, t('sun'));
+  const names = Object.fromEntries(CITIES.map((c) => [c.id, cityName(c)])) as Record<CityId, string>;
+  orbit?.labels(names, t('sun'));
+  closeup?.labels(names, t('sun'));
   draw();
 }
 
@@ -126,21 +132,37 @@ function frame(now: number): void {
 $('play').addEventListener('click', () => setPlaying(!state.playing));
 $('now').addEventListener('click', () => { setPlaying(false); state.ahead = 0; $<HTMLInputElement>('turn').value = '0'; draw(); });
 $('turn').addEventListener('input', (e) => { setPlaying(false); state.ahead = Number((e.target as HTMLInputElement).value); draw(); });
-$('see-orbit').addEventListener('click', () => globe?.show('orbit'));
-$('see-earth').addEventListener('click', () => globe?.show('earth'));
+$('see-orbit').addEventListener('click', () => show('orbit'));
+$('see-earth').addEventListener('click', () => show('earth'));
 $('lang').addEventListener('click', () => { state.lang = state.lang === 'en' ? 'ne' : 'en'; save(state); language(); });
 $('format').addEventListener('click', () => { state.h24 = !state.h24; save(state); language(); });
 
-function viewChanged(view: View): void {
-  $('see-orbit').setAttribute('aria-pressed', String(view === 'orbit'));
-  $('see-earth').setAttribute('aria-pressed', String(view === 'earth'));
-  $('note').classList.toggle('is-off', view === 'earth');
+/** Switches between the whole orbit and the Earth close up, which is only made when first opened. */
+function show(view: 'orbit' | 'earth'): void {
+  const near = view === 'earth';
+  $('see-orbit').setAttribute('aria-pressed', String(!near));
+  $('see-earth').setAttribute('aria-pressed', String(near));
+  $('note').classList.toggle('is-off', near);
+  $('orbit').hidden = near;
+  $('closeup').hidden = !near;
+  if (!near) orbit?.home();
+  else if (closeup) closeup.home();
+  else openCloseup();
+}
+let opening = false;
+function openCloseup(): void {
+  if (opening) return;
+  opening = true;
+  import('./closeup')
+    .then((m) => m.createCloseup($('closeup'), pick))
+    .then((c) => { closeup = c; c.select(state.base); language(); })
+    .catch(() => { opening = false; show('orbit'); });
 }
 
 language();
 setInterval(() => { if (!state.playing) draw(); }, 1000);
 
 import('./globe')
-  .then((m) => m.createGlobe($('globe'), pick, viewChanged))
-  .then((g) => { globe = g; g.select(state.base); $('globe').classList.add('is-ready'); language(); })
+  .then((m) => m.createGlobe($('orbit'), pick))
+  .then((g) => { orbit = g; g.select(state.base); $('globe').classList.add('is-ready'); language(); })
   .catch(() => { $('no-globe').hidden = false; $('views').hidden = true; $('note').hidden = true; $('globe').classList.add('is-ready'); });

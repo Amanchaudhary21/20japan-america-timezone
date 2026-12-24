@@ -25,7 +25,10 @@ npm run dev
 | `app/index.html` | Page structure |
 | `app/src/style.css` | Design and mobile layout |
 | `app/src/main.ts` | Clocks and buttons |
-| `app/src/globe.ts` | 3D Earth, Sun and stars (three.js) |
+| `app/src/globe.ts` | The Sun with the whole orbit (three.js) |
+| `app/src/closeup.ts` | The Earth close up |
+| `app/src/marks.ts` | Dots and names on the Earth |
+| `app/src/stars.ts` | Stars |
 | `app/src/sun.ts` | Position of the Sun |
 | `app/src/store.ts` | Saved choices on the device |
 | `app/src/i18n.ts` | English and Nepali text |

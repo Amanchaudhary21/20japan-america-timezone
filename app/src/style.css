@@ -33,6 +33,8 @@ main { max-width: 1240px; margin: 0 auto; padding: 0 calc(16px + env(safe-area-i
 #note { min-height: 1.5em; margin: 0 0 6px; text-align: center; font-size: .85rem; color: var(--soft); text-wrap: balance; }
 #note.is-off { visibility: hidden; }
 #globe { position: relative; height: clamp(260px, min(98vw, 50svh), 430px); margin: 0 calc(-16px - env(safe-area-inset-right)) 0 calc(-16px - env(safe-area-inset-left)); overflow: hidden; opacity: 0; }
+#orbit, #closeup { position: absolute; inset: 0; animation: appear .5s; }
+@keyframes appear { from { opacity: 0; } }
 #globe.is-ready { opacity: 1; transition: opacity .6s; }
 #globe canvas { -webkit-mask-image: linear-gradient(#000 90%, transparent); mask-image: linear-gradient(#000 90%, transparent); display: block; width: 100%; height: 100%; touch-action: pan-y; cursor: grab; }
 #globe canvas:active { cursor: grabbing; }
@@ -49,7 +51,7 @@ main { max-width: 1240px; margin: 0 auto; padding: 0 calc(16px + env(safe-area-i
 .mark-usa { --c: var(--usa); }
 .mark-usa::before { left: -5px; top: -5px; width: 10px; height: 10px; }
 .mark.is-base::before { box-shadow: 0 0 0 4px rgb(255 194 71 / .75); }
-.is-wide .mark::before { transform: scale(.7); }
+#orbit .mark::before { transform: scale(.7); }
 .mark.is-hidden { visibility: hidden; }
 .sun-label { position: absolute; left: 0; top: 0; width: 80px; margin: 2px 0 0 -40px; text-align: center; font-size: 14px; line-height: 20px; font-weight: 600; text-shadow: 0 1px 4px #000, 0 0 8px #000; }
 .sun-label { color: #ffe2a3; }
@@ -99,4 +101,4 @@ input[type='range']::-moz-range-thumb { width: 22px; height: 22px; border: 3px s
   .places { padding-top: 16px; }
 }
 @media (max-width: 339px) { .grid { grid-template-columns: 1fr; } }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
