@@ -97,7 +97,8 @@ export function createPhotos(map: WorldMap, host: HTMLElement, t: (key: Key) => 
       if (taken.length > 14) return;
       const spot = map.project([p.lon, p.lat]);
       if (spot.x < 30 || spot.y < 60 || spot.x > box.clientWidth - 30 || spot.y > box.clientHeight - 10) return;
-      // Not under the buttons in the two upper corners.
+      // Not under the buttons in the corners.
+      if (spot.x > box.clientWidth - 170 && spot.y > box.clientHeight - 100) return;
       if ((spot.x > box.clientWidth - 85 && spot.y < 250) || (spot.x < 215 && spot.y < 120)) return;
       if (taken.some((o) => Math.abs(o.x - spot.x) < 58 && Math.abs(o.y - spot.y) < 62)) return;
       taken.push(spot);
@@ -219,9 +220,10 @@ async function details(ids: number[], signal: AbortSignal): Promise<Photo[]> {
 
 interface Spot { pageid: number; lat: number; lon: number; dist: number }
 
+/** The point is rounded to about 100 m, so that a person's exact position is not sent. */
 async function around(lat: number, lon: number, radius: number, limit: number, signal: AbortSignal, turns = 3): Promise<Spot[]> {
   const list = await ask<{ geosearch: Spot[] }>({
-    list: 'geosearch', gsnamespace: '6', gscoord: `${lat.toFixed(5)}|${lon.toFixed(5)}`, gsradius: String(Math.max(10, Math.round(radius))), gslimit: String(limit),
+    list: 'geosearch', gsnamespace: '6', gscoord: `${lat.toFixed(3)}|${lon.toFixed(3)}`, gsradius: String(Math.max(10, Math.round(radius))), gslimit: String(limit),
   }, signal, turns);
   return list?.geosearch ?? [];
 }

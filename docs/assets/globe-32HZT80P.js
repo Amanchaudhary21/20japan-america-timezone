@@ -1,4 +1,4 @@
-import{a as e,c as t,d as n,g as r,h as i,l as a,m as o,n as s,o as c,r as l,s as u,t as d,u as f}from"./stars-BG4CL9El.js";var p=Math.PI/180,m=Math.PI*2,h=.6,g=.9,_=4.7,v=3.1,ee=23.439*p,te=1e3/30,y=Math.tan(15*p),b={az:90,el:58},x=`
+import{a as e,c as t,d as n,g as r,h as i,l as a,m as o,n as s,o as c,r as l,s as u,t as d,u as f}from"./stars-5hAkLr70.js";var p=Math.PI/180,m=Math.PI*2,h=.6,g=.9,_=4.7,v=3.1,ee=23.439*p,te=1e3/30,y=Math.tan(15*p),b={az:90,el:58},x=`
   varying vec2 vUv; varying vec3 vNormalW; varying vec3 vView; varying vec3 vLocal;
   void main() {
     vUv = uv;

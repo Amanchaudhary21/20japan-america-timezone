@@ -4,6 +4,7 @@ import {
 } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import 'maplibre-gl/dist/maplibre-gl.css';
+import type { Key } from './i18n';
 
 setWorkerUrl(workerUrl);
 
@@ -22,9 +23,10 @@ export interface World {
   fly(lat: number, lon: number, zoom: number, name?: string): void;
   home(): void;
   look(look: Look): void;
+  language(): void;
 }
 
-export async function createWorld(host: HTMLElement, here: () => string): Promise<World> {
+export async function createWorld(host: HTMLElement, t: (key: Key) => string): Promise<World> {
   const answer = await fetch(STYLE);
   if (!answer.ok) throw new Error(`Map style: ${answer.status}`);
   const base = (await answer.json()) as StyleSpecification;
@@ -40,6 +42,11 @@ export async function createWorld(host: HTMLElement, here: () => string): Promis
   map.addControl(new FullscreenControl(), 'top-right');
   map.addControl(new ScaleControl(), 'bottom-left');
   map.addControl(new AttributionControl({ compact: true }), 'bottom-right');
+  // Bottom controls stack upwards, so this sits just above the credits button.
+  const me = document.createElement('button');
+  me.type = 'button';
+  me.className = 'maplibregl-ctrl my-location';
+  map.addControl({ onAdd: () => me, onRemove: () => me.remove() }, 'bottom-right');
   // One tile that does not load should not stop the page.
   map.on('error', () => {});
   await new Promise<void>((done, fail) => {
@@ -56,8 +63,43 @@ export async function createWorld(host: HTMLElement, here: () => string): Promis
 
   let pin: Marker | null = null;
   const still = matchMedia('(prefers-reduced-motion: reduce)');
+  const notice = document.createElement('p');
+  notice.className = 'notice';
+  notice.setAttribute('role', 'status');
+  notice.hidden = true;
+  host.append(notice);
+  let hide = 0;
+  function say(key: Key | null, forMs = 0): void {
+    clearTimeout(hide);
+    notice.hidden = !key;
+    notice.textContent = key ? t(key) : '';
+    if (forMs) hide = window.setTimeout(() => { notice.hidden = true; }, forMs);
+  }
+  /** The blue dot. The position is only read when the button is pressed, and is not stored. */
+  let dot: Marker | null = null;
+  me.addEventListener('click', () => {
+    if (!navigator.geolocation) { say('locationFailed', 8000); return; }
+    say('findingMe');
+    me.disabled = true;
+    navigator.geolocation.getCurrentPosition(({ coords }) => {
+      me.disabled = false;
+      say(null);
+      if (!dot) {
+        const el = document.createElement('div');
+        el.className = 'me-dot';
+        dot = new Marker({ element: el });
+      }
+      dot.setLngLat([coords.longitude, coords.latitude]).addTo(map);
+      world.fly(coords.latitude, coords.longitude, coords.accuracy > 3000 ? 11.5 : 15);
+    }, (error) => {
+      me.disabled = false;
+      say(error.code === error.PERMISSION_DENIED ? 'locationOff' : 'locationFailed', 8000);
+    }, { enableHighAccuracy: true, timeout: 20_000, maximumAge: 30_000 });
+  });
+
   const world: World = {
     map,
+    language() { me.textContent = t('myLocation'); },
     fly(lat, lon, zoom, name) {
       pin?.remove();
       pin = null;
@@ -85,6 +127,7 @@ export async function createWorld(host: HTMLElement, here: () => string): Promis
       }
     },
   };
+  world.language();
   // A tap on a place, once zoomed in, goes to it. Its photos and Street View follow the middle of the map.
   map.on('click', (e) => {
     if (map.getZoom() < 11) return;
@@ -93,7 +136,7 @@ export async function createWorld(host: HTMLElement, here: () => string): Promis
       .find((f) => f.layer.type === 'symbol' && f.geometry.type === 'Point' && (f.properties.name_en || f.properties.name));
     const [lon, lat] = named?.geometry.type === 'Point' ? named.geometry.coordinates : [e.lngLat.lng, e.lngLat.lat];
     const p = named?.properties;
-    world.fly(lat, lon, Math.max(map.getZoom(), 14), String(p?.name_en || p?.['name:latin'] || p?.name || here()));
+    world.fly(lat, lon, Math.max(map.getZoom(), 14), String(p?.name_en || p?.['name:latin'] || p?.name || t('thisPlace')));
   });
   return world;
 }

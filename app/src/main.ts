@@ -117,6 +117,7 @@ function language(): void {
   const names = Object.fromEntries(CITIES.map((c) => [c.id, cityName(c)])) as Record<CityId, string>;
   orbit?.labels(names, t('sun'));
   closeup?.labels(names, t('sun'));
+  world?.language();
   areas?.language();
   photos?.language();
   draw();
@@ -183,7 +184,7 @@ function openWorld(): void {
   $('world').replaceChildren();
   Promise.all([import('./world'), import('./areas'), import('./photos')])
     .then(async ([w, a, p]) => {
-      world = await w.createWorld($('world'), () => t('thisPlace'));
+      world = await w.createWorld($('world'), t);
       areas = a.createAreas($('areas'), world, () => state.lang, t);
       photos = p.createPhotos(world.map, $('photos'), t);
       if (view === 'world') show('world');

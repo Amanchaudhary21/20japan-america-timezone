@@ -65,6 +65,13 @@ main { max-width: 1240px; margin: 0 auto; padding: 0 calc(16px + env(safe-area-i
 #world .maplibregl-ctrl-group { border-radius: 12px; overflow: hidden; }
 #world .maplibregl-ctrl-attrib { color: #222; font-size: 11px; }
 #world .maplibregl-ctrl-attrib-button { min-height: 0; padding: 0; }
+#world .my-location { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 99px; background: #fff; color: #1a56c4; font-size: .95rem; font-weight: 600; box-shadow: 0 2px 8px #0008; }
+#world .my-location::before, .me-dot { content: ''; width: 16px; height: 16px; border-radius: 50%; background: #2f7bff; border: 3px solid #fff; box-shadow: 0 0 0 2px #2f7bff; }
+#world .my-location::before { width: 8px; height: 8px; }
+#world .my-location:disabled { opacity: .7; }
+.me-dot { box-shadow: 0 0 0 10px rgb(47 123 255 / .3), 0 1px 6px #000a; }
+.notice { position: absolute; left: 12px; right: 12px; bottom: 104px; z-index: 4; width: fit-content; max-width: 420px; margin: 0 auto; padding: 10px 14px; border-radius: 12px; background: rgb(7 11 24 / .94); color: var(--ink); text-align: center; font-size: .95rem; }
+.notice[hidden] { display: none; }
 .pin { padding: 1px 10px; border-radius: 99px; background: var(--sun); color: #221500; font-weight: 600; font-size: 14px; box-shadow: 0 2px 8px #000a; }
 .pin::after { content: ''; position: absolute; left: 50%; top: 100%; margin-left: -5px; border: 5px solid transparent; border-top-color: var(--sun); }
 .looks { position: absolute; left: calc(12px + env(safe-area-inset-left)); top: 10px; z-index: 3; display: flex; padding: 3px; border-radius: 14px; background: rgb(7 11 24 / .85); }

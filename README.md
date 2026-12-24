@@ -8,6 +8,7 @@ Live clocks for Japan, New York, Chicago, Denver and Los Angeles, with Nepal at 
 - Open the close-up view and drag the Earth, or tap a place to compare its time with the others
 - Open the world map to zoom from the whole Earth to the streets, see it as a photo or a map, and find any country, city or place
 - Zoom in to a town to see real photos of it, and open Street View there
+- Press My location to go to where you are now
 - Play or slide time forward up to 24 hours
 - English and Nepali, 12 and 24 hour clocks
 
