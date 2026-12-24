@@ -104,7 +104,7 @@ function language(): void {
   $('lang').textContent = state.lang === 'en' ? 'नेपाली' : 'English';
   $('format').textContent = state.h24 ? '24h' : '12h';
   $('play').textContent = t(state.playing ? 'pause' : 'play');
-  globe?.labels(Object.fromEntries(CITIES.map((c) => [c.id, cityName(c)])) as Record<CityId, string>, t('sun'), t('earth'));
+  globe?.labels(Object.fromEntries(CITIES.map((c) => [c.id, cityName(c)])) as Record<CityId, string>, t('sun'));
   draw();
 }
 
@@ -112,8 +112,7 @@ function setPlaying(on: boolean): void {
   state.playing = on;
   lastFrame = 0;
   $('play').textContent = t(on ? 'pause' : 'play');
-  // Day and night are only easy to see close up.
-  if (on) { globe?.show('earth'); requestAnimationFrame(frame); }
+  if (on) requestAnimationFrame(frame);
 }
 function frame(now: number): void {
   if (!state.playing) return;
@@ -126,8 +125,8 @@ function frame(now: number): void {
 
 $('play').addEventListener('click', () => setPlaying(!state.playing));
 $('now').addEventListener('click', () => { setPlaying(false); state.ahead = 0; $<HTMLInputElement>('turn').value = '0'; draw(); });
-$('turn').addEventListener('input', (e) => { setPlaying(false); globe?.show('earth'); state.ahead = Number((e.target as HTMLInputElement).value); draw(); });
-$('see-orbit').addEventListener('click', () => { setPlaying(false); globe?.show('orbit'); });
+$('turn').addEventListener('input', (e) => { setPlaying(false); state.ahead = Number((e.target as HTMLInputElement).value); draw(); });
+$('see-orbit').addEventListener('click', () => globe?.show('orbit'));
 $('see-earth').addEventListener('click', () => globe?.show('earth'));
 $('lang').addEventListener('click', () => { state.lang = state.lang === 'en' ? 'ne' : 'en'; save(state); language(); });
 $('format').addEventListener('click', () => { state.h24 = !state.h24; save(state); language(); });

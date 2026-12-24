@@ -32,32 +32,26 @@ main { max-width: 1240px; margin: 0 auto; padding: 0 calc(16px + env(safe-area-i
 .views button[aria-pressed='true'] { background: var(--raise); color: var(--sun); }
 #note { min-height: 1.5em; margin: 0 0 6px; text-align: center; font-size: .85rem; color: var(--soft); text-wrap: balance; }
 #note.is-off { visibility: hidden; }
-#globe { position: relative; height: clamp(260px, min(92vw, 48svh), 430px); margin: 0 calc(-16px - env(safe-area-inset-right)) 0 calc(-16px - env(safe-area-inset-left)); overflow: hidden; opacity: 0; }
+#globe { position: relative; height: clamp(260px, min(98vw, 50svh), 430px); margin: 0 calc(-16px - env(safe-area-inset-right)) 0 calc(-16px - env(safe-area-inset-left)); overflow: hidden; opacity: 0; }
 #globe.is-ready { opacity: 1; transition: opacity .6s; }
 #globe canvas { -webkit-mask-image: linear-gradient(#000 90%, transparent); mask-image: linear-gradient(#000 90%, transparent); display: block; width: 100%; height: 100%; touch-action: pan-y; cursor: grab; }
 #globe canvas:active { cursor: grabbing; }
 .marks { position: absolute; inset: 0; pointer-events: none; }
 .mark { position: absolute; left: 0; top: 0; width: 0; height: 0; min-height: 0; padding: 0; border: 0; background: none; pointer-events: auto; }
-.mark::before { content: ''; position: absolute; left: -6px; top: -6px; width: 12px; height: 12px; border-radius: 50%; border: 2px solid #fff; background: var(--c); }
+.mark::before { content: ''; position: absolute; z-index: 1; left: -6px; top: -6px; width: 12px; height: 12px; border-radius: 50%; border: 2px solid #fff; background: var(--c); }
 .mark::after { content: ''; position: absolute; inset: -14px; }
-.mark span { position: absolute; left: 10px; top: -11px; padding: 0 6px; border-radius: 6px; background: rgb(7 11 24 / .72); font-size: 13px; line-height: 21px; font-weight: 600; white-space: nowrap; }
+.mark i { position: absolute; left: 0; top: 0; height: 1px; background: rgb(255 255 255 / .55); transform-origin: 0 0; }
+.mark span { position: absolute; left: 0; top: 0; padding: 0 6px; border-radius: 6px; background: rgb(7 11 24 / .72); font-size: 13px; line-height: 21px; font-weight: 600; white-space: nowrap; }
 .mark-japan { --c: var(--japan); }
 .mark-nepal { --c: var(--nepal); }
 .mark-nepal::before { left: -4px; top: -4px; width: 8px; height: 8px; }
 .mark-nepal span { font-weight: 400; }
 .mark-usa { --c: var(--usa); }
 .mark-usa::before { left: -5px; top: -5px; width: 10px; height: 10px; }
-.at-ch span { left: 0; top: -31px; transform: translateX(-50%); }
-.at-dn span { left: 0; top: 10px; transform: translateX(-50%); }
-.at-la span { left: auto; right: 10px; }
 .mark.is-base::before { box-shadow: 0 0 0 4px rgb(255 194 71 / .75); }
-.mark.is-hidden, .mark.no-name span { visibility: hidden; }
-.sun-label, .earth-label { position: absolute; left: 0; top: 0; width: 80px; margin: 2px 0 0 -40px; text-align: center; font-size: 14px; line-height: 20px; font-weight: 600; text-shadow: 0 1px 4px #000, 0 0 8px #000; }
+.mark.is-hidden { visibility: hidden; }
+.sun-label { position: absolute; left: 0; top: 0; width: 80px; margin: 2px 0 0 -40px; text-align: center; font-size: 14px; line-height: 20px; font-weight: 600; text-shadow: 0 1px 4px #000, 0 0 8px #000; }
 .sun-label { color: #ffe2a3; }
-.earth-label { min-height: 0; padding: 0; border: 0; background: none; color: #bfe0ff; pointer-events: auto; }
-.earth-label:hover { background: none; }
-.earth-label::after { content: ''; position: absolute; inset: -44px 8px -6px; }
-.is-near .sun-label, .is-near .earth-label, .marks:not(.is-near) .mark { display: none; }
 #no-globe { padding: 12px 0; color: var(--soft); }
 
 .controls { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; }

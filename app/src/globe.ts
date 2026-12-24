@@ -8,20 +8,19 @@ import type { SunPosition } from './sun';
 const RAD = Math.PI / 180;
 const TURN = Math.PI * 2;
 /*
- * World units. The real Sun is 109 times wider than the Earth and 215 of its own radii away,
- * which no screen can show, so the sizes are only in the right order: big Sun, small Earth, wide gap.
+ * World units. The real Sun is 109 times wider than the Earth and very far away, which no screen
+ * can show. Here the Earth is large so that the places on it can be read. Only the movement is real.
  */
-const SUN_RADIUS = 1.15;
-const EARTH_RADIUS = 0.3;
-const ORBIT_RADIUS = 3.9;
+const SUN_RADIUS = 0.46;
+const EARTH_RADIUS = 1;
+const ORBIT_RADIUS = 4;
 /** Tilt of the Earth's axis. It keeps pointing the same way, which is what makes the seasons. */
 const TILT = 23.439 * RAD;
-/** Seconds for one trip around the Sun in the orbit view. */
-const YEAR_SECONDS = 60;
 const FLIGHT_SECONDS = 1.6;
 const FRAME_MS = 1000 / 30;
 const HALF_VIEW = Math.tan(15 * RAD);
-const ORBIT_HOME = { az: 270, el: 36 };
+/** Nearly above the north pole, where every place in the list can be seen at any hour. */
+const ORBIT_HOME = { az: 90, el: 58 };
 
 const earthVertex = /* glsl */ `
   varying vec2 vUv; varying vec3 vNormalW; varying vec3 vView; varying vec3 vLocal;
@@ -74,7 +73,7 @@ const earthFragment = /* glsl */ `
 
     vec3 lights = texture2D(nightMap, vUv).rgb;
     float glow = smoothstep(0.10, 0.75, lights.r);
-    vec3 nightColor = ground * vec3(0.10, 0.14, 0.25) + vec3(1.0, 0.72, 0.36) * glow * 1.5;
+    vec3 nightColor = ground * vec3(0.17, 0.22, 0.36) + vec3(1.0, 0.72, 0.36) * glow * 1.5;
 
     float shine = pow(max(dot(reflect(-sunDir, n), vView), 0.0), 60.0);
     dayColor += vec3(1.0, 0.88, 0.68) * shine * water * 0.5;
@@ -146,20 +145,16 @@ const pathFragment = /* glsl */ `
     gl_FragColor = vec4(mix(vec3(0.42, 0.52, 0.86), vec3(0.62, 0.84, 1.0), glow), glow * fade);
   }`;
 
-/** Where each name sits next to its dot: right, left, above or below. */
-const LABEL_SPOT: Record<CityId, [number, number]> = {
-  jp: [1, 0], ny: [1, 0], ch: [0, -1], dn: [0, 1], la: [-1, 0], np: [1, 0],
-};
-
 /** The whole orbit around the Sun, or the Earth close up with the places on it. */
 export type View = 'orbit' | 'earth';
 
 export interface Globe {
   update(sun: SunPosition): void;
+  /** Turns the close-up to a place. The orbit view already shows them all. */
   focus(id: CityId): void;
   show(view: View): void;
   select(id: CityId): void;
-  labels(names: Record<CityId, string>, sun: string, earth: string): void;
+  labels(names: Record<CityId, string>, sun: string): void;
 }
 
 export async function createGlobe(host: HTMLElement, onPick: (id: CityId) => void, onView: (view: View) => void): Promise<Globe> {
@@ -211,7 +206,7 @@ export async function createGlobe(host: HTMLElement, onPick: (id: CityId) => voi
   corona.renderOrder = -1;
   const head = { value: 0 }, pathFade = { value: 1 };
   const path = new Mesh(
-    new TorusGeometry(ORBIT_RADIUS, 0.016, 8, 240),
+    new TorusGeometry(ORBIT_RADIUS, 0.014, 8, 240),
     new ShaderMaterial({ vertexShader: earthVertex, fragmentShader: pathFragment, uniforms: { head, fade: pathFade }, transparent: true, depthWrite: false }),
   );
   path.rotation.x = -Math.PI / 2;
@@ -226,34 +221,28 @@ export async function createGlobe(host: HTMLElement, onPick: (id: CityId) => voi
     el.className = `mark mark-${city.group} at-${city.id}`;
     el.tabIndex = -1;
     const label = document.createElement('span');
-    el.append(label);
+    const line = document.createElement('i');
+    el.append(line, label);
     el.addEventListener('click', () => onPick(city.id));
     layer.append(el);
     const lat = city.lat * RAD, lon = city.lon * RAD;
-    return { city, el, label, local: new Vector3(Math.cos(lat) * Math.cos(lon), Math.sin(lat), -Math.cos(lat) * Math.sin(lon)) };
+    return { city, el, label, line, local: new Vector3(Math.cos(lat) * Math.cos(lon), Math.sin(lat), -Math.cos(lat) * Math.sin(lon)) };
   });
   const sunLabel = document.createElement('span');
   sunLabel.className = 'sun-label';
-  const earthLabel = document.createElement('button');
-  earthLabel.type = 'button';
-  earthLabel.className = 'earth-label';
-  earthLabel.tabIndex = -1;
-  earthLabel.addEventListener('click', () => show('earth'));
-  layer.append(sunLabel, earthLabel);
+  layer.append(sunLabel);
 
   const orbitCam = { ...ORBIT_HOME };
   const earthCam = { az: 0, el: 20 };
   let mode: View = 'orbit';
   /** 0 is the orbit view, 1 is the Earth close up. */
   let flight = 0;
-  /** How far the shown Earth has run ahead of its real place on the orbit, in radians. */
-  let ahead = 0, aheadAtStart = 0;
   let now: SunPosition = { lat: 0, lon: 0, path: 0 };
   let tracked: CityId | null = null;
   let width = 1, height = 1;
   let queued = false;
   const still = matchMedia('(prefers-reduced-motion: reduce)');
-  const p = new Vector3(), from = new Vector3(), to = new Vector3(), look = new Vector3();
+  const p = new Vector3(), dir = new Vector3(), near = new Vector3();
   const right = new Vector3(), up = new Vector3();
 
   function request(): void {
@@ -265,9 +254,9 @@ export async function createGlobe(host: HTMLElement, onPick: (id: CityId) => voi
     return out.set(Math.cos(el) * Math.cos(az), Math.sin(el), -Math.cos(el) * Math.sin(az));
   }
 
-  /** Puts the Earth on its orbit and turns it so that the real place has the Sun overhead. */
+  /** Puts the Earth at its real place on the orbit today, turned so that the real noon faces the Sun. */
   function place(): void {
-    const angle = now.path + Math.PI + ahead;
+    const angle = now.path + Math.PI;
     planet.position.set(Math.cos(angle), 0, -Math.sin(angle)).multiplyScalar(ORBIT_RADIUS);
     sunDir.copy(planet.position).normalize().negate();
     p.copy(sunDir).applyAxisAngle(right.set(1, 0, 0), TILT);
@@ -276,21 +265,30 @@ export async function createGlobe(host: HTMLElement, onPick: (id: CityId) => voi
     head.value = angle / TURN;
   }
 
-  /** The nearest distance from which the whole orbit fits on the screen. */
-  function orbitDistance(dir: Vector3): number {
-    right.set(-dir.z, 0, dir.x).normalize().negate();
+  /**
+   * Finds the view that shows the Sun and the Earth as large as the screen allows, with the Sun at
+   * the top left and the Earth at the bottom right on every day of the year.
+   * Sets right and up. Returns the distance from the Earth and the middle of the picture in pixels.
+   */
+  function frame(): { far: number; x: number; y: number } {
+    const lean = Math.atan2(height, width) * 0.95;
+    right.copy(planet.position).addScaledVector(dir, -planet.position.dot(dir)).normalize().applyAxisAngle(dir, lean);
     up.crossVectors(dir, right);
-    const room = EARTH_RADIUS + 0.12;
-    let far = 0;
-    for (let i = 0; i < 48; i++) {
-      const a = (i / 48) * TURN;
-      p.set(Math.cos(a) * ORBIT_RADIUS, 0, Math.sin(a) * ORBIT_RADIUS);
-      const toward = p.dot(dir);
-      far = Math.max(far,
-        (Math.abs(p.dot(right)) + room) / (HALF_VIEW * camera.aspect) + toward,
-        (Math.abs(p.dot(up)) + room + 0.35) / HALF_VIEW + toward);
+    p.copy(planet.position).negate();
+    const sun = { x: p.dot(right), y: p.dot(up), z: p.dot(dir) };
+    const nameX = Math.min(84, width * 0.19), nameY = 26;
+    let low = 3, high = 80, x = 0, y = 0;
+    for (let i = 0; i < 18; i++) {
+      const far = (low + high) / 2;
+      const e = (height / 2 / HALF_VIEW / far) * EARTH_RADIUS;
+      const k = height / 2 / HALF_VIEW / (far - sun.z);
+      const r = k * SUN_RADIUS * 1.35;
+      const x0 = Math.min(-e - nameX, sun.x * k - r), x1 = Math.max(e + nameX, sun.x * k + r);
+      const y0 = Math.min(-e - nameY, sun.y * k - r - 20), y1 = Math.max(e + nameY, sun.y * k + r);
+      if (x1 - x0 < width - 8 && y1 - y0 < height - 8) { high = far; x = (x0 + x1) / 2; y = (y0 + y1) / 2; }
+      else low = far;
     }
-    return far;
+    return { far: high, x, y };
   }
 
   function render(): void {
@@ -299,74 +297,91 @@ export async function createGlobe(host: HTMLElement, onPick: (id: CityId) => voi
     if (tracked) {
       const mark = marks.find((m) => m.city.id === tracked)!;
       p.copy(mark.local).applyMatrix4(spin.matrixWorld).sub(planet.position).normalize();
-      earthCam.az = Math.atan2(-p.z, p.x) / RAD;
-      earthCam.el = Math.max(-10, Math.min(40, Math.asin(p.y) / RAD));
-      if (flight === 1) tracked = null;
+      const dAz = ((Math.atan2(-p.z, p.x) / RAD - earthCam.az + 540) % 360 + 360) % 360 - 180;
+      const dEl = Math.max(-10, Math.min(40, Math.asin(p.y) / RAD)) - earthCam.el;
+      const k = still.matches || flight < 0.5 ? 1 : 0.14;
+      earthCam.az += dAz * k;
+      earthCam.el += dEl * k;
+      if (flight === 1 && Math.abs(dAz) + Math.abs(dEl) < 0.1) tracked = null;
+      else request();
     }
     const s = flight * flight * (3 - 2 * flight);
-    direction(from, orbitCam);
-    from.multiplyScalar(orbitDistance(from));
-    direction(to, earthCam).multiplyScalar(EARTH_RADIUS * 1.3 / (HALF_VIEW * Math.min(1, camera.aspect))).add(planet.position);
-    camera.position.lerpVectors(from, to, s);
-    camera.lookAt(look.copy(planet.position).multiplyScalar(s));
+    direction(dir, orbitCam);
+    const wide = frame();
+    const close = EARTH_RADIUS * 1.3 / (HALF_VIEW * Math.min(1, camera.aspect));
+    dir.lerp(direction(near, earthCam), s).normalize();
+    camera.position.copy(planet.position).addScaledVector(dir, wide.far + (close - wide.far) * s);
+    camera.up.copy(up).lerp(near.set(0, 1, 0), s).normalize();
+    camera.lookAt(planet.position);
+    camera.setViewOffset(width, height, wide.x * (1 - s), -wide.y * (1 - s), width, height);
     camera.updateMatrixWorld();
+
+    // The close-up is about the Earth, and the Sun would stand in front of it.
+    const sunSize = Math.max(1 - s, 1e-3);
+    sunBall.scale.setScalar(sunSize);
+    corona.scale.setScalar(SUN_RADIUS * 7 * sunSize);
     corona.quaternion.copy(camera.quaternion);
     pathFade.value = 1 - s;
-    path.visible = s < 1;
+    sunBall.visible = corona.visible = path.visible = s < 1;
     renderer.render(scene, camera);
 
-    const near = s > 0.85;
-    layer.classList.toggle('is-near', near);
-    if (near) placeMarks();
-    else {
-      under(sunLabel, sunBall.position, SUN_RADIUS);
-      under(earthLabel, planet.position, EARTH_RADIUS);
-    }
+    p.copy(sunBall.position).project(camera);
+    const size = (SUN_RADIUS / (camera.position.distanceTo(sunBall.position) * HALF_VIEW)) * (height / 2);
+    sunLabel.style.transform = `translate(${((p.x + 1) / 2) * width}px, ${((1 - p.y) / 2) * height + size}px)`;
+    sunLabel.style.opacity = String(Math.max(0, 1 - s * 3));
+    placeMarks();
   }
 
-  /** Writes a name just below a ball. */
-  function under(el: HTMLElement, centre: Vector3, radius: number): void {
-    p.copy(centre).project(camera);
-    const size = (radius / (camera.position.distanceTo(centre) * HALF_VIEW)) * (height / 2);
-    el.style.transform = `translate(${((p.x + 1) / 2) * width}px, ${((1 - p.y) / 2) * height + size}px)`;
-  }
-
+  /** Puts each name outside its dot, and moves it further out until it covers no other name. */
   function placeMarks(): void {
-    const eye = p.copy(camera.position).sub(planet.position).divideScalar(EARTH_RADIUS).clone();
-    const taken: Array<[number, number, number, number]> = [];
+    const eye = near.copy(camera.position).sub(planet.position).divideScalar(EARTH_RADIUS);
+    p.copy(planet.position).project(camera);
+    const midX = ((p.x + 1) / 2) * width, midY = ((1 - p.y) / 2) * height;
+    const seen: Array<{ mark: (typeof marks)[number]; x: number; y: number }> = [];
     for (const mark of marks) {
       p.copy(mark.local).applyMatrix4(spin.matrixWorld);
-      const facing = look.copy(p).sub(planet.position).divideScalar(EARTH_RADIUS).dot(eye) > 1.06;
+      const facing = dir.copy(p).sub(planet.position).divideScalar(EARTH_RADIUS).dot(eye) > 1.06;
+      mark.el.classList.toggle('is-hidden', !facing);
+      if (!facing) continue;
       p.project(camera);
       const x = ((p.x + 1) / 2) * width, y = ((1 - p.y) / 2) * height;
       mark.el.style.transform = `translate(${x}px, ${y}px)`;
-      mark.el.classList.toggle('is-hidden', !facing);
-      if (!facing) continue;
-      // Leave out a name that would cover another one. Its dot and card stay.
-      const [dx, dy] = LABEL_SPOT[mark.city.id];
-      const w = mark.label.offsetWidth, cx = x + dx * (w / 2 + 10), cy = y + dy * 21;
-      const box: [number, number, number, number] = [cx - w / 2, cy - 11, cx + w / 2, cy + 11];
-      const clash = taken.some((o) => box[0] < o[2] && box[2] > o[0] && box[1] < o[3] && box[3] > o[1]);
-      mark.el.classList.toggle('no-name', clash);
-      if (!clash) taken.push(box);
+      seen.push({ mark, x, y });
+    }
+    const taken = seen.map(({ x, y }) => [x - 7, y - 7, x + 7, y + 7]);
+    for (const { mark, x, y } of seen) {
+      let ux = x - midX, uy = y - midY;
+      const length = Math.hypot(ux, uy);
+      if (length < 12) { ux = 1; uy = 0; } else { ux /= length; uy /= length; }
+      const w = mark.label.offsetWidth / 2, h = 11;
+      let cx = x, cy = y;
+      // Try straight out first, then a little to each side.
+      search: for (const side of [0, 0.5, -0.5, 1, -1]) {
+        const dx = ux * Math.cos(side) - uy * Math.sin(side), dy = ux * Math.sin(side) + uy * Math.cos(side);
+        for (let out = 9; out < 70; out += 5) {
+          // Reach past the box of the name in the direction it moves.
+          const reach = Math.min(w / Math.max(Math.abs(dx), 1e-3), h / Math.max(Math.abs(dy), 1e-3)) + out;
+          cx = Math.max(w + 4, Math.min(width - w - 4, x + dx * reach));
+          cy = Math.max(h + 2, Math.min(height - h - 2, y + dy * reach));
+          if (!taken.some((o) => cx - w < o[2] && cx + w > o[0] && cy - h < o[3] && cy + h > o[1])) break search;
+        }
+      }
+      taken.push([cx - w - 1, cy - h - 1, cx + w + 1, cy + h + 1]);
+      mark.label.style.transform = `translate(${cx - x - w}px, ${cy - y - h}px)`;
+      mark.line.style.width = `${Math.hypot(cx - x, cy - y)}px`;
+      mark.line.style.transform = `rotate(${Math.atan2(cy - y, cx - x)}rad)`;
     }
   }
 
   function show(view: View): void {
-    if (view === 'earth' && mode === 'orbit') {
-      // Fly back to the real place on the orbit, the short way round.
-      ahead = Math.atan2(Math.sin(ahead), Math.cos(ahead));
-      aheadAtStart = ahead / (1 - flight * flight * (3 - 2 * flight) || 1);
-      if (!tracked) {
-        // Look from the side, so that both day and night can be seen.
-        const angle = now.path / RAD;
-        earthCam.az = angle + 55;
-        earthCam.el = 18;
-      }
+    if (view === 'earth' && mode === 'orbit' && !tracked) {
+      // Look from the side, so that both day and night can be seen.
+      earthCam.az = now.path / RAD + 55;
+      earthCam.el = 18;
     }
     if (view === 'orbit') Object.assign(orbitCam, ORBIT_HOME);
     mode = view;
-    if (still.matches) { flight = view === 'earth' ? 1 : 0; ahead = 0; }
+    if (still.matches) flight = view === 'earth' ? 1 : 0;
     onView(view);
     request();
   }
@@ -380,7 +395,7 @@ export async function createGlobe(host: HTMLElement, onPick: (id: CityId) => voi
     request();
   }).observe(host);
 
-  // The orbit, clouds and Sun move only while someone can see them.
+  // The clouds and the face of the Sun move only while someone can see them.
   let seen = true, before = 0;
   new IntersectionObserver(([entry]) => { seen = entry.isIntersecting; }).observe(host);
   const loop = (at: number): void => {
@@ -395,8 +410,6 @@ export async function createGlobe(host: HTMLElement, onPick: (id: CityId) => voi
       const step = dt / FLIGHT_SECONDS;
       flight = goal ? Math.min(1, flight + step) : Math.max(0, flight - step);
     }
-    if (goal) ahead = aheadAtStart * (1 - flight * flight * (3 - 2 * flight));
-    else ahead += (dt / YEAR_SECONDS) * TURN * (1 - flight);
     request();
   };
   requestAnimationFrame(loop);
@@ -409,7 +422,7 @@ export async function createGlobe(host: HTMLElement, onPick: (id: CityId) => voi
     const cam = mode === 'earth' ? earthCam : orbitCam;
     cam.az -= (e.clientX - drag.x) * 0.4;
     // Vertical finger swipes scroll the page, so only a mouse or pen tilts the view.
-    if (e.pointerType !== 'touch') cam.el = Math.max(mode === 'earth' ? -60 : 12, Math.min(80, cam.el + (e.clientY - drag.y) * 0.3));
+    if (e.pointerType !== 'touch') cam.el = Math.max(mode === 'earth' ? -60 : 35, Math.min(80, cam.el + (e.clientY - drag.y) * 0.3));
     drag = { x: e.clientX, y: e.clientY };
     request();
   });
@@ -419,13 +432,12 @@ export async function createGlobe(host: HTMLElement, onPick: (id: CityId) => voi
 
   return {
     update(sun) { now = sun; request(); },
-    focus(id) { tracked = id; show('earth'); },
+    focus(id) { if (mode === 'earth') { tracked = id; request(); } },
     show,
     select(id) { for (const m of marks) m.el.classList.toggle('is-base', m.city.id === id); },
-    labels(names, sun, earthName) {
+    labels(names, sun) {
       for (const m of marks) { m.label.textContent = names[m.city.id]; m.el.title = m.city.en; }
       sunLabel.textContent = sun;
-      earthLabel.textContent = earthName;
     },
   };
 }
