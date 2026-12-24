@@ -14,8 +14,8 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" href="./icon-180.png">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
-  <script type="module" crossorigin src="./assets/index-B22p3pk6.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-C439BHnK.css">
+  <script type="module" crossorigin src="./assets/index-DgwOBT-0.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-CzVfCWkd.css">
 </head>
 <body>
   <header>
@@ -28,14 +28,19 @@
 
   <main>
     <section class="space">
+      <div class="views" id="views">
+        <button id="see-orbit" type="button" aria-pressed="true" data-t="orbitView">Sun and Earth</button>
+        <button id="see-earth" type="button" aria-pressed="false" data-t="earthView">Earth close up</button>
+      </div>
       <div id="globe"></div>
+      <p id="note" data-t="note"></p>
       <p id="no-globe" hidden data-t="noGlobe"></p>
       <div class="controls">
         <button id="play" class="primary" type="button">Play</button>
         <input id="turn" type="range" min="0" max="24" step="0.25" value="0">
         <button id="now" type="button" data-t="now">Now</button>
       </div>
-      <div class="under"><p id="status"></p><button id="home" class="plain" type="button" data-t="sunView">Reset view</button></div>
+      <p id="status"></p>
     </section>
     <section class="places">
       <h2 class="sr" data-t="japan">Japan</h2>

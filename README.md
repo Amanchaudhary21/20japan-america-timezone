@@ -4,7 +4,8 @@
 
 Live clocks for Japan, New York, Chicago, Denver and Los Angeles, with Nepal at the end, on a 3D Earth with real day and night.
 
-- Drag the Earth, or tap a place to compare its time with the others
+- See the Earth go around the Sun on its orbit, one year in a minute (sizes are not to scale)
+- Open the close-up view and drag the Earth, or tap a place to compare its time with the others
 - Play or slide time forward up to 24 hours
 - English and Nepali, 12 and 24 hour clocks
 

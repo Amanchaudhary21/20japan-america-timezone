@@ -26,9 +26,15 @@ header { max-width: 1240px; margin: 0 auto; padding: calc(12px + env(safe-area-i
 .options { display: flex; gap: 8px; }
 
 main { max-width: 1240px; margin: 0 auto; padding: 0 calc(16px + env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left)); }
-#globe { position: relative; height: clamp(270px, 78vw, 430px); margin: 0 -16px; overflow: hidden; opacity: 0; }
+/* Two views that share one row, easy to reach with a thumb. */
+.views { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; max-width: 420px; margin: 8px auto 0; padding: 4px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); }
+.views button { padding: 0 8px; border: 0; background: none; color: var(--soft); font-weight: 600; }
+.views button[aria-pressed='true'] { background: var(--raise); color: var(--sun); }
+#note { min-height: 1.5em; margin: 0 0 6px; text-align: center; font-size: .85rem; color: var(--soft); text-wrap: balance; }
+#note.is-off { visibility: hidden; }
+#globe { position: relative; height: clamp(260px, min(92vw, 48svh), 430px); margin: 0 calc(-16px - env(safe-area-inset-right)) 0 calc(-16px - env(safe-area-inset-left)); overflow: hidden; opacity: 0; }
 #globe.is-ready { opacity: 1; transition: opacity .6s; }
-#globe canvas { -webkit-mask-image: linear-gradient(#000 82%, transparent); mask-image: linear-gradient(#000 82%, transparent); display: block; width: 100%; height: 100%; touch-action: pan-y; cursor: grab; }
+#globe canvas { -webkit-mask-image: linear-gradient(#000 90%, transparent); mask-image: linear-gradient(#000 90%, transparent); display: block; width: 100%; height: 100%; touch-action: pan-y; cursor: grab; }
 #globe canvas:active { cursor: grabbing; }
 .marks { position: absolute; inset: 0; pointer-events: none; }
 .mark { position: absolute; left: 0; top: 0; width: 0; height: 0; min-height: 0; padding: 0; border: 0; background: none; pointer-events: auto; }
@@ -46,8 +52,12 @@ main { max-width: 1240px; margin: 0 auto; padding: 0 calc(16px + env(safe-area-i
 .at-la span { left: auto; right: 10px; }
 .mark.is-base::before { box-shadow: 0 0 0 4px rgb(255 194 71 / .75); }
 .mark.is-hidden, .mark.no-name span { visibility: hidden; }
-.sun-label { position: absolute; left: 0; top: 0; }
-.sun-label { margin: 36px 0 0 -30px; text-shadow: 0 1px 4px #000; width: 60px; text-align: center; font-size: 13px; color: #ffe2a3; }
+.sun-label, .earth-label { position: absolute; left: 0; top: 0; width: 80px; margin: 2px 0 0 -40px; text-align: center; font-size: 14px; line-height: 20px; font-weight: 600; text-shadow: 0 1px 4px #000, 0 0 8px #000; }
+.sun-label { color: #ffe2a3; }
+.earth-label { min-height: 0; padding: 0; border: 0; background: none; color: #bfe0ff; pointer-events: auto; }
+.earth-label:hover { background: none; }
+.earth-label::after { content: ''; position: absolute; inset: -44px 8px -6px; }
+.is-near .sun-label, .is-near .earth-label, .marks:not(.is-near) .mark { display: none; }
 #no-globe { padding: 12px 0; color: var(--soft); }
 
 .controls { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; }
@@ -58,9 +68,6 @@ input[type='range']::-webkit-slider-runnable-track { height: 6px; border-radius:
 input[type='range']::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; margin-top: -11px; border: 3px solid var(--space); border-radius: 50%; background: var(--sun); }
 input[type='range']::-moz-range-track { height: 6px; border-radius: 3px; background: var(--line); }
 input[type='range']::-moz-range-thumb { width: 22px; height: 22px; border: 3px solid var(--space); border-radius: 50%; background: var(--sun); }
-.under { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-.plain { border: 0; background: none; padding: 0; color: var(--sun); }
-.plain:hover { background: none; text-decoration: underline; }
 #status.is-live::before { content: ''; display: inline-block; width: 9px; height: 9px; margin-right: 8px; border-radius: 50%; background: #45d483; }
 
 .places { padding-top: 8px; }

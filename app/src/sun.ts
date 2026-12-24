@@ -5,6 +5,8 @@ export interface SunPosition {
   lat: number;
   /** Longitude where the Sun is straight overhead, in degrees. */
   lon: number;
+  /** Direction of the Sun among the stars (ecliptic longitude), in radians. The Earth is on the opposite side. */
+  path: number;
 }
 
 /** Low-precision solar position (about 0.01 degrees), enough for day and night. */
@@ -20,6 +22,7 @@ export function sunPosition(ms: number): SunPosition {
   return {
     lat: Math.asin(Math.sin(e) * Math.sin(l)) / RAD,
     lon: wrap(-(utcMinutes - 720 + eot) / 4),
+    path: l,
   };
 }
 

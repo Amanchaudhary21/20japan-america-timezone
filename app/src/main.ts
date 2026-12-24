@@ -4,7 +4,7 @@ import '@fontsource/mukta/devanagari-400.css';
 import '@fontsource/mukta/devanagari-600.css';
 import './style.css';
 import { CITIES, type City, type CityId } from './cities';
-import type { Globe } from './globe';
+import type { Globe, View } from './globe';
 import { nepaliDate, text, type Key } from './i18n';
 import { load, save } from './store';
 import { sunAltitude, sunPosition } from './sun';
@@ -62,7 +62,7 @@ function pick(id: CityId): void {
   state.base = id;
   save(state);
   globe?.select(id);
-  globe?.focus(id, sunPosition(Date.now() + state.ahead * HOUR));
+  globe?.focus(id);
   draw();
 }
 
@@ -104,7 +104,7 @@ function language(): void {
   $('lang').textContent = state.lang === 'en' ? 'नेपाली' : 'English';
   $('format').textContent = state.h24 ? '24h' : '12h';
   $('play').textContent = t(state.playing ? 'pause' : 'play');
-  globe?.labels(Object.fromEntries(CITIES.map((c) => [c.id, cityName(c)])) as Record<CityId, string>, t('sun'));
+  globe?.labels(Object.fromEntries(CITIES.map((c) => [c.id, cityName(c)])) as Record<CityId, string>, t('sun'), t('earth'));
   draw();
 }
 
@@ -112,7 +112,8 @@ function setPlaying(on: boolean): void {
   state.playing = on;
   lastFrame = 0;
   $('play').textContent = t(on ? 'pause' : 'play');
-  if (on) requestAnimationFrame(frame);
+  // Day and night are only easy to see close up.
+  if (on) { globe?.show('earth'); requestAnimationFrame(frame); }
 }
 function frame(now: number): void {
   if (!state.playing) return;
@@ -125,15 +126,22 @@ function frame(now: number): void {
 
 $('play').addEventListener('click', () => setPlaying(!state.playing));
 $('now').addEventListener('click', () => { setPlaying(false); state.ahead = 0; $<HTMLInputElement>('turn').value = '0'; draw(); });
-$('turn').addEventListener('input', (e) => { setPlaying(false); state.ahead = Number((e.target as HTMLInputElement).value); draw(); });
-$('home').addEventListener('click', () => globe?.home());
+$('turn').addEventListener('input', (e) => { setPlaying(false); globe?.show('earth'); state.ahead = Number((e.target as HTMLInputElement).value); draw(); });
+$('see-orbit').addEventListener('click', () => { setPlaying(false); globe?.show('orbit'); });
+$('see-earth').addEventListener('click', () => globe?.show('earth'));
 $('lang').addEventListener('click', () => { state.lang = state.lang === 'en' ? 'ne' : 'en'; save(state); language(); });
 $('format').addEventListener('click', () => { state.h24 = !state.h24; save(state); language(); });
+
+function viewChanged(view: View): void {
+  $('see-orbit').setAttribute('aria-pressed', String(view === 'orbit'));
+  $('see-earth').setAttribute('aria-pressed', String(view === 'earth'));
+  $('note').classList.toggle('is-off', view === 'earth');
+}
 
 language();
 setInterval(() => { if (!state.playing) draw(); }, 1000);
 
 import('./globe')
-  .then((m) => m.createGlobe($('globe'), pick))
+  .then((m) => m.createGlobe($('globe'), pick, viewChanged))
   .then((g) => { globe = g; g.select(state.base); $('globe').classList.add('is-ready'); language(); })
-  .catch(() => { $('no-globe').hidden = false; $('globe').classList.add('is-ready'); });
+  .catch(() => { $('no-globe').hidden = false; $('views').hidden = true; $('note').hidden = true; $('globe').classList.add('is-ready'); });
